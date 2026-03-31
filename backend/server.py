@@ -1,4 +1,4 @@
-from fastapi import FastAPI, APIRouter
+from fastapi import FastAPI, APIRouter, HTTPException
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -6,67 +6,139 @@ import os
 import logging
 from pathlib import Path
 from pydantic import BaseModel, Field, ConfigDict
-from typing import List
+from typing import List, Optional
 import uuid
-from datetime import datetime, timezone
-
+from datetime import datetime, timezone, timedelta
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
 
-# MongoDB connection
 mongo_url = os.environ['MONGO_URL']
 client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
 
-# Create the main app without a prefix
 app = FastAPI()
-
-# Create a router with the /api prefix
 api_router = APIRouter(prefix="/api")
 
+# --- Models ---
 
-# Define Models
-class StatusCheck(BaseModel):
-    model_config = ConfigDict(extra="ignore")  # Ignore MongoDB's _id field
-    
-    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    client_name: str
-    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+class LeadCreate(BaseModel):
+    name: str
+    email: str
+    phone: str = ""
+    message: str = ""
 
-class StatusCheckCreate(BaseModel):
-    client_name: str
+class LeadResponse(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str
+    name: str
+    email: str
+    phone: str
+    message: str
+    created_at: str
 
-# Add your routes to the router instead of directly to app
+class AppointmentCreate(BaseModel):
+    name: str
+    email: str
+    phone: str
+    date: str  # YYYY-MM-DD
+    time_slot: str  # e.g. "10:00"
+    program: str = ""  # 4weeks, 8weeks, 12weeks
+    notes: str = ""
+
+class AppointmentResponse(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str
+    name: str
+    email: str
+    phone: str
+    date: str
+    time_slot: str
+    program: str
+    notes: str
+    status: str
+    created_at: str
+
+class AvailableSlotsResponse(BaseModel):
+    date: str
+    available_slots: List[str]
+
+# --- Endpoints ---
+
 @api_router.get("/")
 async def root():
-    return {"message": "Hello World"}
+    return {"message": "Healthy Diet API"}
 
-@api_router.post("/status", response_model=StatusCheck)
-async def create_status_check(input: StatusCheckCreate):
-    status_dict = input.model_dump()
-    status_obj = StatusCheck(**status_dict)
-    
-    # Convert to dict and serialize datetime to ISO string for MongoDB
-    doc = status_obj.model_dump()
-    doc['timestamp'] = doc['timestamp'].isoformat()
-    
-    _ = await db.status_checks.insert_one(doc)
-    return status_obj
+@api_router.post("/leads", response_model=LeadResponse)
+async def create_lead(lead: LeadCreate):
+    doc = {
+        "id": str(uuid.uuid4()),
+        "name": lead.name,
+        "email": lead.email,
+        "phone": lead.phone,
+        "message": lead.message,
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    await db.leads.insert_one(doc)
+    doc.pop("_id", None)
+    return doc
 
-@api_router.get("/status", response_model=List[StatusCheck])
-async def get_status_checks():
-    # Exclude MongoDB's _id field from the query results
-    status_checks = await db.status_checks.find({}, {"_id": 0}).to_list(1000)
-    
-    # Convert ISO string timestamps back to datetime objects
-    for check in status_checks:
-        if isinstance(check['timestamp'], str):
-            check['timestamp'] = datetime.fromisoformat(check['timestamp'])
-    
-    return status_checks
+@api_router.get("/leads", response_model=List[LeadResponse])
+async def get_leads():
+    leads = await db.leads.find({}, {"_id": 0}).to_list(1000)
+    return leads
 
-# Include the router in the main app
+@api_router.post("/appointments", response_model=AppointmentResponse)
+async def create_appointment(appt: AppointmentCreate):
+    # Check if the slot is already booked
+    existing = await db.appointments.find_one({
+        "date": appt.date,
+        "time_slot": appt.time_slot,
+        "status": {"$ne": "cancelled"}
+    }, {"_id": 0})
+    if existing:
+        raise HTTPException(status_code=409, detail="Este horario ya no está disponible. Por favor, elige otro.")
+
+    doc = {
+        "id": str(uuid.uuid4()),
+        "name": appt.name,
+        "email": appt.email,
+        "phone": appt.phone,
+        "date": appt.date,
+        "time_slot": appt.time_slot,
+        "program": appt.program,
+        "notes": appt.notes,
+        "status": "confirmed",
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    await db.appointments.insert_one(doc)
+    doc.pop("_id", None)
+    return doc
+
+@api_router.get("/available-slots", response_model=AvailableSlotsResponse)
+async def get_available_slots(date: str):
+    all_slots = [
+        "09:00", "09:30", "10:00", "10:30", "11:00", "11:30",
+        "12:00", "12:30", "16:00", "16:30", "17:00", "17:30",
+        "18:00", "18:30", "19:00"
+    ]
+
+    # Find booked slots for that date
+    booked = await db.appointments.find(
+        {"date": date, "status": {"$ne": "cancelled"}},
+        {"_id": 0, "time_slot": 1}
+    ).to_list(100)
+    booked_slots = {b["time_slot"] for b in booked}
+
+    available = [s for s in all_slots if s not in booked_slots]
+    return {"date": date, "available_slots": available}
+
+@api_router.get("/appointments", response_model=List[AppointmentResponse])
+async def get_appointments():
+    appts = await db.appointments.find({}, {"_id": 0}).to_list(1000)
+    return appts
+
+# Include router
 app.include_router(api_router)
 
 app.add_middleware(
@@ -77,7 +149,6 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Configure logging
 logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
