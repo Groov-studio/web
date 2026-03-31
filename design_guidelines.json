@@ -1,0 +1,132 @@
+{
+  "theme": "light",
+  "archetype": "1 - Organic & Earthy",
+  "typography": {
+    "headings": "Outfit",
+    "body": "Manrope",
+    "hierarchy": {
+      "h1": "text-5xl sm:text-6xl tracking-tight font-medium",
+      "h2": "text-4xl sm:text-5xl tracking-tight font-medium",
+      "h3": "text-2xl sm:text-3xl tracking-tight font-medium",
+      "body": "text-lg text-secondary leading-relaxed",
+      "small": "text-sm text-secondary uppercase tracking-[0.2em]"
+    }
+  },
+  "colors": {
+    "background": "#FAF9F6",
+    "surface": "#FFFFFF",
+    "primary": "#4A5D23",
+    "primary_hover": "#3D4D1D",
+    "secondary": "#D4A373",
+    "text_primary": "#2B2F2A",
+    "text_secondary": "#5C615A",
+    "border": "rgba(74, 93, 35, 0.15)",
+    "accent_bg": "#F2EBE5"
+  },
+  "layout": {
+    "spacing": {
+      "section_y": "py-24 md:py-32",
+      "container": "max-w-7xl mx-auto px-6 md:px-12",
+      "gap": "gap-8 md:gap-12"
+    },
+    "corners": "rounded-3xl",
+    "shadows": "shadow-[0_8px_32px_rgba(43,47,42,0.04)]"
+  },
+  "motion": {
+    "hover": "transition-all duration-300 ease-in-out",
+    "entrance": "fade-in slide-in-from-bottom-8 duration-700"
+  },
+  "components": {
+    "buttons": "rounded-full px-8 py-4 font-medium tracking-wide transition-all",
+    "cards": "bg-white rounded-3xl p-8 md:p-12 border border-[#4A5D23]/10",
+    "booking_system": "Use Shadcn Calendar component, wrap in a card with subtle shadow. Minimalist style, rounded-2xl.",
+    "faq": "Use Shadcn Accordion component. Clean bottom borders.",
+    "forms": "Use Shadcn Form, Input, Select primitives. Generous padding, soft rounded corners."
+  },
+  "media": {
+    "hero_image": {
+      "url": "https://images.pexels.com/photos/7529492/pexels-photo-7529492.jpeg",
+      "description": "Woman in sporty attire holding a plate of fresh salad, promoting healthy eating and lifestyle",
+      "placement": "hero"
+    },
+    "value_prop_image": {
+      "url": "https://images.pexels.com/photos/25745505/pexels-photo-25745505.jpeg",
+      "description": "Overhead view of fresh Mediterranean ingredients, olives, olive oil",
+      "placement": "about_section"
+    },
+    "background_texture": {
+      "url": "https://images.unsplash.com/photo-1566997257669-fc1fc97aa6e5",
+      "description": "Warm natural sand texture for soft backgrounds",
+      "placement": "decorative_background"
+    },
+    "testimonials": [
+      {
+        "url": "https://images.pexels.com/photos/6739130/pexels-photo-6739130.jpeg",
+        "description": "Smiling blonde woman indoors"
+      },
+      {
+        "url": "https://images.unsplash.com/photo-1634552516330-ab1ccc0f605e",
+        "description": "Woman with a bright smile"
+      },
+      {
+        "url": "https://images.unsplash.com/photo-1713145869505-18f4434f127c",
+        "description": "Smiling adult portrait"
+      }
+    ]
+  },
+  "content_strategy": {
+    "tone": "Close, human, professional, empathetic, realistic.",
+    "language": "es",
+    "sections": [
+      {
+        "name": "Hero",
+        "headline": "Tu salud, a tu ritmo. Aquí no te juzgamos.",
+        "subheadline": "Coaching nutricional en Valencia y online. Aprende a comer sin dietas restrictivas ni estrés.",
+        "cta": "Reserva tu cita"
+      },
+      {
+        "name": "Value Proposition",
+        "headline": "Esto se adapta a tu vida, no al revés.",
+        "points": [
+          "Sin jerga médica innecesaria",
+          "Planes 100% personalizados a tu rutina",
+          "Acompañamiento constante y empático"
+        ]
+      },
+      {
+        "name": "How It Works",
+        "steps": [
+          "1. Evaluación inicial: Nos conocemos y vemos dónde estás.",
+          "2. Plan a tu medida: Creamos estrategias realistas para tu día a día.",
+          "3. Seguimiento continuo: Ajustamos, aprendemos y avanzamos juntos."
+        ]
+      },
+      {
+        "name": "Programs",
+        "headline": "Encuentra el ritmo perfecto para ti",
+        "options": [
+          { "duration": "4 Semanas", "focus": "Reinicio rápido", "features": ["Plan nutricional inicial", "2 revisiones", "Soporte por chat"] },
+          { "duration": "8 Semanas", "focus": "Cambio de hábitos", "features": ["Plan nutricional dinámico", "4 revisiones", "Ajustes semanales", "Soporte 24/7"] },
+          { "duration": "12 Semanas", "focus": "Transformación total", "features": ["Reeducación completa", "6 revisiones", "Acompañamiento VIP", "Mantenimiento a largo plazo"] }
+        ]
+      },
+      {
+        "name": "Testimonials",
+        "headline": "\"Aprendes para no depender siempre de un plan\"",
+        "description": "Historias reales de personas que han transformado su relación con la comida."
+      },
+      {
+        "name": "Booking",
+        "headline": "No estás solo en el proceso. Da el primer paso hoy."
+      }
+    ]
+  },
+  "instructions_to_main_agent": [
+    "Install specific fonts: Outfit (headings) and Manrope (body).",
+    "Use 'react-day-picker' for the Shadcn Calendar in the booking section to allow date selection.",
+    "Ensure all sections have generous vertical padding (`py-24` or `py-32`) to allow the layout to breathe.",
+    "The hero section should feature the hero_image with a very subtle overlay or positioned on the side if using a split layout (no heavy dark overlays since it's a light theme).",
+    "Implement the FAQ as an accordion, and the booking system integrated gracefully within a dedicated card.",
+    "Use data-testid on all interactive elements (CTAs, form inputs, booking dates)."
+  ]
+}
