@@ -31,6 +31,9 @@ Landing page de conversión para "Healthy Diet", marca de coaching nutricional e
 - FAQ accordion with Shadcn
 - Testimonials carousel
 - Programs pricing cards (4, 8, 12 weeks)
+- **Admin panel** with JWT auth, stats dashboard, appointment management (status changes, filtering, delete), leads management
+- **Privacy Policy** page (RGPD/LOPDGDD compliant, Spanish legislation)
+- **Terms & Conditions** page (LSSI-CE, Spanish consumer law, Valencia jurisdiction)
 
 ## API Endpoints
 - `GET /api/` - Health check
