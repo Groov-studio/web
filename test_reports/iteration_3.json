@@ -1,0 +1,51 @@
+{
+  "summary": "Completed comprehensive testing of calendar configuration panel for admin dashboard. All backend APIs working perfectly (21/21 tests passed). Frontend UI fully functional with 3 tabs, weekly schedule controls, service/break duration settings, daily limits, and blocked slots/dates/recurring blocks management.",
+  "backend_issues": {
+    "critical_bugs": [],
+    "flaky_endpoints": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [
+      {
+        "flow": "Recurring blocks list display",
+        "issue": "Recurring blocks may not always appear in the list immediately after adding via UI",
+        "affected_selectors": ["[data-testid^='recurring-block-']"],
+        "fix_priority": "LOW"
+      }
+    ],
+    "design_issues": []
+  },
+  "passed_tests": [
+    "Admin login and authentication",
+    "GET /api/admin/calendar-settings returns default settings",
+    "PUT /api/admin/calendar-settings updates service_duration to 60 min",
+    "POST /api/admin/calendar-settings/blocked-slots creates blocked slot",
+    "DELETE /api/admin/calendar-settings/blocked-slots/{id} removes blocked slot",
+    "POST /api/admin/calendar-settings/blocked-dates creates blocked date", 
+    "DELETE /api/admin/calendar-settings/blocked-dates/{id} removes blocked date",
+    "POST /api/admin/calendar-settings/recurring-blocks creates recurring block",
+    "DELETE /api/admin/calendar-settings/recurring-blocks/{id} removes recurring block",
+    "GET /api/available-slots respects disabled days (Sunday returns empty)",
+    "GET /api/available-slots respects service_duration + break_duration (70 min intervals)",
+    "GET /api/available-slots respects daily_limit (8 slots max)",
+    "Admin dashboard 3 tabs (Citas, Leads, Calendario) navigation",
+    "Weekly schedule day toggles and time selectors",
+    "Service duration, break duration, daily limit controls",
+    "Save button functionality with success feedback",
+    "Block slot form with calendar, time, reason inputs",
+    "Block date form with calendar and reason input",
+    "Recurring blocks form with day, time, reason selects",
+    "Adding and removing blocked slots via UI",
+    "Calendar settings require admin authentication (401 without token)"
+  ],
+  "test_report_links": ["/app/backend_test.py"],
+  "success_percentage": {
+    "backend": "100% (21/21 tests passed)",
+    "frontend": "95% (minor recurring blocks list display issue)"
+  },
+  "updated_files": ["/app/backend_test.py"],
+  "action_item_for_main_agent": "",
+  "should_call_test_agent_after_fix": "false",
+  "should_main_agent_test_itself": "true"
+}

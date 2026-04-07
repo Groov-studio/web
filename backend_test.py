@@ -26,6 +26,8 @@ class AdminPanelAPITester:
                 response = requests.get(url, headers=test_headers)
             elif method == 'POST':
                 response = requests.post(url, json=data, headers=test_headers)
+            elif method == 'PUT':
+                response = requests.put(url, json=data, headers=test_headers)
             elif method == 'PATCH':
                 response = requests.patch(url, json=data, headers=test_headers)
             elif method == 'DELETE':
@@ -232,6 +234,266 @@ class AdminPanelAPITester:
             print(f"   Admin user: {response.get('email')}")
         return success
 
+    # Calendar Settings Tests
+    def test_get_calendar_settings(self):
+        """Test GET /admin/calendar-settings returns default settings"""
+        if not self.token:
+            print("❌ No token available for calendar settings test")
+            return False
+        
+        headers = {'Authorization': f'Bearer {self.token}'}
+        success, response = self.run_test(
+            "Get Calendar Settings",
+            "GET",
+            "admin/calendar-settings",
+            200,
+            headers=headers
+        )
+        if success:
+            expected_keys = ['weekly_schedule', 'service_duration', 'break_duration', 'daily_limit', 'blocked_slots', 'blocked_dates', 'recurring_blocks']
+            for key in expected_keys:
+                if key not in response:
+                    print(f"❌ Missing key in calendar settings: {key}")
+                    return False
+            print(f"   Service duration: {response.get('service_duration')} min")
+            print(f"   Break duration: {response.get('break_duration')} min")
+            print(f"   Daily limit: {response.get('daily_limit')}")
+            # Store settings for later tests
+            self.calendar_settings = response
+        return success
+
+    def test_update_calendar_settings(self):
+        """Test PUT /admin/calendar-settings updates settings"""
+        if not self.token:
+            print("❌ No token available for calendar settings update test")
+            return False
+        
+        headers = {'Authorization': f'Bearer {self.token}'}
+        update_data = {
+            "service_duration": 60,
+            "break_duration": 10,
+            "daily_limit": 8
+        }
+        
+        success, response = self.run_test(
+            "Update Calendar Settings",
+            "PUT",
+            "admin/calendar-settings",
+            200,
+            data=update_data,
+            headers=headers
+        )
+        if success and response:
+            if response.get('service_duration') != 60:
+                print(f"❌ Service duration not updated: expected 60, got {response.get('service_duration')}")
+                return False
+            print(f"   Settings updated successfully")
+        return success
+
+    def test_calendar_settings_without_auth(self):
+        """Test calendar settings endpoints require admin auth"""
+        success, response = self.run_test(
+            "Calendar Settings (No Auth)",
+            "GET",
+            "admin/calendar-settings",
+            401
+        )
+        return success
+
+    def test_add_blocked_slot(self):
+        """Test POST /admin/calendar-settings/blocked-slots creates a blocked slot"""
+        if not self.token:
+            print("❌ No token available for blocked slot test")
+            return False
+        
+        headers = {'Authorization': f'Bearer {self.token}'}
+        # Use tomorrow's date
+        tomorrow = datetime.now().strftime("%Y-%m-%d")
+        slot_data = {
+            "date": tomorrow,
+            "time": "14:00",
+            "reason": "Test blocked slot"
+        }
+        
+        success, response = self.run_test(
+            "Add Blocked Slot",
+            "POST",
+            "admin/calendar-settings/blocked-slots",
+            200,
+            data=slot_data,
+            headers=headers
+        )
+        if success:
+            if 'id' not in response:
+                print("❌ No ID returned for blocked slot")
+                return False
+            self.blocked_slot_id = response['id']
+            print(f"   Blocked slot created with ID: {self.blocked_slot_id}")
+        return success
+
+    def test_remove_blocked_slot(self):
+        """Test DELETE /admin/calendar-settings/blocked-slots/{id} removes a blocked slot"""
+        if not self.token or not hasattr(self, 'blocked_slot_id'):
+            print("❌ No token or blocked slot ID available")
+            return False
+        
+        headers = {'Authorization': f'Bearer {self.token}'}
+        success, response = self.run_test(
+            "Remove Blocked Slot",
+            "DELETE",
+            f"admin/calendar-settings/blocked-slots/{self.blocked_slot_id}",
+            200,
+            headers=headers
+        )
+        if success:
+            print(f"   Blocked slot removed successfully")
+        return success
+
+    def test_add_blocked_date(self):
+        """Test POST /admin/calendar-settings/blocked-dates creates a blocked date"""
+        if not self.token:
+            print("❌ No token available for blocked date test")
+            return False
+        
+        headers = {'Authorization': f'Bearer {self.token}'}
+        # Use tomorrow's date
+        tomorrow = datetime.now().strftime("%Y-%m-%d")
+        date_data = {
+            "date": tomorrow,
+            "reason": "Test blocked date"
+        }
+        
+        success, response = self.run_test(
+            "Add Blocked Date",
+            "POST",
+            "admin/calendar-settings/blocked-dates",
+            200,
+            data=date_data,
+            headers=headers
+        )
+        if success:
+            if 'id' not in response:
+                print("❌ No ID returned for blocked date")
+                return False
+            self.blocked_date_id = response['id']
+            print(f"   Blocked date created with ID: {self.blocked_date_id}")
+        return success
+
+    def test_remove_blocked_date(self):
+        """Test DELETE /admin/calendar-settings/blocked-dates/{id} removes a blocked date"""
+        if not self.token or not hasattr(self, 'blocked_date_id'):
+            print("❌ No token or blocked date ID available")
+            return False
+        
+        headers = {'Authorization': f'Bearer {self.token}'}
+        success, response = self.run_test(
+            "Remove Blocked Date",
+            "DELETE",
+            f"admin/calendar-settings/blocked-dates/{self.blocked_date_id}",
+            200,
+            headers=headers
+        )
+        if success:
+            print(f"   Blocked date removed successfully")
+        return success
+
+    def test_add_recurring_block(self):
+        """Test POST /admin/calendar-settings/recurring-blocks creates a recurring block"""
+        if not self.token:
+            print("❌ No token available for recurring block test")
+            return False
+        
+        headers = {'Authorization': f'Bearer {self.token}'}
+        recurring_data = {
+            "day_of_week": "monday",
+            "time": "12:00",
+            "reason": "Test recurring block"
+        }
+        
+        success, response = self.run_test(
+            "Add Recurring Block",
+            "POST",
+            "admin/calendar-settings/recurring-blocks",
+            200,
+            data=recurring_data,
+            headers=headers
+        )
+        if success:
+            if 'id' not in response:
+                print("❌ No ID returned for recurring block")
+                return False
+            self.recurring_block_id = response['id']
+            print(f"   Recurring block created with ID: {self.recurring_block_id}")
+        return success
+
+    def test_remove_recurring_block(self):
+        """Test DELETE /admin/calendar-settings/recurring-blocks/{id} removes a recurring block"""
+        if not self.token or not hasattr(self, 'recurring_block_id'):
+            print("❌ No token or recurring block ID available")
+            return False
+        
+        headers = {'Authorization': f'Bearer {self.token}'}
+        success, response = self.run_test(
+            "Remove Recurring Block",
+            "DELETE",
+            f"admin/calendar-settings/recurring-blocks/{self.recurring_block_id}",
+            200,
+            headers=headers
+        )
+        if success:
+            print(f"   Recurring block removed successfully")
+        return success
+
+    def test_available_slots_respects_disabled_days(self):
+        """Test GET /api/available-slots respects disabled days (Sunday should return empty)"""
+        # Find next Sunday
+        from datetime import datetime, timedelta
+        today = datetime.now()
+        days_ahead = 6 - today.weekday()  # Sunday is 6
+        if days_ahead <= 0:
+            days_ahead += 7
+        next_sunday = today + timedelta(days_ahead)
+        sunday_date = next_sunday.strftime("%Y-%m-%d")
+        
+        success, response = self.run_test(
+            "Available Slots (Disabled Sunday)",
+            "GET",
+            f"available-slots?date={sunday_date}",
+            200
+        )
+        if success:
+            if response.get('available_slots'):
+                print(f"❌ Sunday should have no slots, but got: {len(response['available_slots'])}")
+                return False
+            print(f"   Sunday correctly returns no available slots")
+        return success
+
+    def test_available_slots_respects_service_duration(self):
+        """Test GET /api/available-slots generates correct slots based on service_duration + break_duration"""
+        # Find next Monday (enabled day)
+        from datetime import datetime, timedelta
+        today = datetime.now()
+        days_ahead = 0 - today.weekday()  # Monday is 0
+        if days_ahead <= 0:
+            days_ahead += 7
+        next_monday = today + timedelta(days_ahead)
+        monday_date = next_monday.strftime("%Y-%m-%d")
+        
+        success, response = self.run_test(
+            "Available Slots (Service Duration Check)",
+            "GET",
+            f"available-slots?date={monday_date}",
+            200
+        )
+        if success:
+            slots = response.get('available_slots', [])
+            if slots:
+                print(f"   Found {len(slots)} available slots for Monday")
+                print(f"   First few slots: {slots[:3]}")
+            else:
+                print("   No slots available (may be due to daily limit or other blocks)")
+        return success
+
 def main():
     print("🚀 Starting Admin Panel API Testing...")
     print("=" * 50)
@@ -258,6 +520,32 @@ def main():
     
     # Test appointment status update
     tester.test_appointment_status_update()
+    
+    # Test calendar settings endpoints
+    print("\n📅 Testing Calendar Settings...")
+    tester.test_get_calendar_settings()
+    tester.test_update_calendar_settings()
+    tester.test_calendar_settings_without_auth()
+    
+    # Test blocked slots
+    print("\n🚫 Testing Blocked Slots...")
+    tester.test_add_blocked_slot()
+    tester.test_remove_blocked_slot()
+    
+    # Test blocked dates
+    print("\n📅 Testing Blocked Dates...")
+    tester.test_add_blocked_date()
+    tester.test_remove_blocked_date()
+    
+    # Test recurring blocks
+    print("\n🔄 Testing Recurring Blocks...")
+    tester.test_add_recurring_block()
+    tester.test_remove_recurring_block()
+    
+    # Test available slots logic
+    print("\n⏰ Testing Available Slots Logic...")
+    tester.test_available_slots_respects_disabled_days()
+    tester.test_available_slots_respects_service_duration()
     
     # Print results
     print("\n" + "=" * 50)

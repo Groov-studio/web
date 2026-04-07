@@ -6,7 +6,7 @@ import os
 import logging
 from pathlib import Path
 from pydantic import BaseModel, Field, ConfigDict
-from typing import List, Optional
+from typing import List, Optional, Dict, Any
 import uuid
 import bcrypt
 import jwt as pyjwt
@@ -110,6 +110,77 @@ class AvailableSlotsResponse(BaseModel):
 class StatusUpdate(BaseModel):
     status: str
 
+class DaySchedule(BaseModel):
+    enabled: bool = False
+    start: str = "09:00"
+    end: str = "19:00"
+
+class CalendarSettingsUpdate(BaseModel):
+    weekly_schedule: Optional[Dict[str, DaySchedule]] = None
+    service_duration: Optional[int] = None
+    break_duration: Optional[int] = None
+    daily_limit: Optional[int] = None
+
+class BlockedSlotCreate(BaseModel):
+    date: str
+    time: str
+    reason: str = ""
+
+class BlockedDateCreate(BaseModel):
+    date: str
+    reason: str = ""
+
+class RecurringBlockCreate(BaseModel):
+    day_of_week: str
+    time: str
+    reason: str = ""
+
+DEFAULT_CALENDAR_SETTINGS = {
+    "id": "default",
+    "weekly_schedule": {
+        "monday": {"enabled": True, "start": "09:00", "end": "19:00"},
+        "tuesday": {"enabled": True, "start": "09:00", "end": "19:00"},
+        "wednesday": {"enabled": True, "start": "09:00", "end": "19:00"},
+        "thursday": {"enabled": True, "start": "09:00", "end": "19:00"},
+        "friday": {"enabled": True, "start": "09:00", "end": "19:00"},
+        "saturday": {"enabled": True, "start": "09:00", "end": "14:00"},
+        "sunday": {"enabled": False, "start": "09:00", "end": "14:00"},
+    },
+    "service_duration": 30,
+    "break_duration": 15,
+    "daily_limit": 10,
+    "blocked_slots": [],
+    "blocked_dates": [],
+    "recurring_blocks": [],
+}
+
+DAY_INDEX_MAP = {
+    0: "monday", 1: "tuesday", 2: "wednesday", 3: "thursday",
+    4: "friday", 5: "saturday", 6: "sunday",
+}
+
+async def get_calendar_settings():
+    settings = await db.calendar_settings.find_one({"id": "default"}, {"_id": 0})
+    if not settings:
+        await db.calendar_settings.insert_one({**DEFAULT_CALENDAR_SETTINGS})
+        settings = {**DEFAULT_CALENDAR_SETTINGS}
+    return settings
+
+def generate_time_slots(start: str, end: str, duration: int, break_dur: int) -> List[str]:
+    """Generate time slots between start and end with duration + break intervals."""
+    slots = []
+    sh, sm = map(int, start.split(":"))
+    eh, em = map(int, end.split(":"))
+    start_min = sh * 60 + sm
+    end_min = eh * 60 + em
+    current = start_min
+    step = duration + break_dur
+    while current + duration <= end_min:
+        h, m = divmod(current, 60)
+        slots.append(f"{h:02d}:{m:02d}")
+        current += step
+    return slots
+
 # --- Public Endpoints ---
 
 @api_router.get("/")
@@ -163,17 +234,56 @@ async def create_appointment(appt: AppointmentCreate):
 
 @api_router.get("/available-slots", response_model=AvailableSlotsResponse)
 async def get_available_slots(date: str):
-    all_slots = [
-        "09:00", "09:30", "10:00", "10:30", "11:00", "11:30",
-        "12:00", "12:30", "16:00", "16:30", "17:00", "17:30",
-        "18:00", "18:30", "19:00"
-    ]
+    settings = await get_calendar_settings()
+
+    # Parse date to get day of week
+    try:
+        date_obj = datetime.strptime(date, "%Y-%m-%d")
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Formato de fecha inválido. Usa YYYY-MM-DD")
+
+    day_name = DAY_INDEX_MAP[date_obj.weekday()]
+    day_schedule = settings["weekly_schedule"].get(day_name, {"enabled": False})
+
+    # Check if day is enabled
+    if not day_schedule.get("enabled", False):
+        return {"date": date, "available_slots": []}
+
+    # Check if date is fully blocked
+    blocked_dates = {bd["date"] for bd in settings.get("blocked_dates", [])}
+    if date in blocked_dates:
+        return {"date": date, "available_slots": []}
+
+    # Generate all possible slots
+    all_slots = generate_time_slots(
+        day_schedule["start"],
+        day_schedule["end"],
+        settings.get("service_duration", 30),
+        settings.get("break_duration", 15)
+    )
+
+    # Remove manually blocked slots for this date
+    blocked_slot_times = {bs["time"] for bs in settings.get("blocked_slots", []) if bs["date"] == date}
+
+    # Remove recurring blocks for this day
+    recurring_block_times = {rb["time"] for rb in settings.get("recurring_blocks", []) if rb["day_of_week"] == day_name}
+
+    all_slots = [s for s in all_slots if s not in blocked_slot_times and s not in recurring_block_times]
+
+    # Remove already booked slots
     booked = await db.appointments.find(
         {"date": date, "status": {"$ne": "cancelled"}},
         {"_id": 0, "time_slot": 1}
     ).to_list(100)
     booked_slots = {b["time_slot"] for b in booked}
     available = [s for s in all_slots if s not in booked_slots]
+
+    # Check daily limit
+    daily_limit = settings.get("daily_limit", 10)
+    booked_count = await db.appointments.count_documents({"date": date, "status": {"$ne": "cancelled"}})
+    if booked_count >= daily_limit:
+        return {"date": date, "available_slots": []}
+
     return {"date": date, "available_slots": available}
 
 @api_router.get("/appointments", response_model=List[AppointmentResponse])
@@ -255,6 +365,62 @@ async def admin_delete_lead(lead_id: str, admin=Depends(get_current_admin)):
     if result.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Lead no encontrado")
     return {"message": "Lead eliminado"}
+
+# --- Calendar Settings Endpoints ---
+
+@api_router.get("/admin/calendar-settings")
+async def admin_get_calendar_settings(admin=Depends(get_current_admin)):
+    return await get_calendar_settings()
+
+@api_router.put("/admin/calendar-settings")
+async def admin_update_calendar_settings(update: CalendarSettingsUpdate, admin=Depends(get_current_admin)):
+    settings = await get_calendar_settings()
+    update_dict = {}
+    if update.weekly_schedule is not None:
+        update_dict["weekly_schedule"] = {k: v.model_dump() for k, v in update.weekly_schedule.items()}
+    if update.service_duration is not None:
+        update_dict["service_duration"] = update.service_duration
+    if update.break_duration is not None:
+        update_dict["break_duration"] = update.break_duration
+    if update.daily_limit is not None:
+        update_dict["daily_limit"] = update.daily_limit
+    if update_dict:
+        await db.calendar_settings.update_one({"id": "default"}, {"$set": update_dict})
+    updated = await db.calendar_settings.find_one({"id": "default"}, {"_id": 0})
+    return updated
+
+@api_router.post("/admin/calendar-settings/blocked-slots")
+async def admin_add_blocked_slot(slot: BlockedSlotCreate, admin=Depends(get_current_admin)):
+    entry = {"id": str(uuid.uuid4()), "date": slot.date, "time": slot.time, "reason": slot.reason}
+    await db.calendar_settings.update_one({"id": "default"}, {"$push": {"blocked_slots": entry}})
+    return entry
+
+@api_router.delete("/admin/calendar-settings/blocked-slots/{slot_id}")
+async def admin_remove_blocked_slot(slot_id: str, admin=Depends(get_current_admin)):
+    await db.calendar_settings.update_one({"id": "default"}, {"$pull": {"blocked_slots": {"id": slot_id}}})
+    return {"message": "Bloqueo eliminado"}
+
+@api_router.post("/admin/calendar-settings/blocked-dates")
+async def admin_add_blocked_date(bd: BlockedDateCreate, admin=Depends(get_current_admin)):
+    entry = {"id": str(uuid.uuid4()), "date": bd.date, "reason": bd.reason}
+    await db.calendar_settings.update_one({"id": "default"}, {"$push": {"blocked_dates": entry}})
+    return entry
+
+@api_router.delete("/admin/calendar-settings/blocked-dates/{date_id}")
+async def admin_remove_blocked_date(date_id: str, admin=Depends(get_current_admin)):
+    await db.calendar_settings.update_one({"id": "default"}, {"$pull": {"blocked_dates": {"id": date_id}}})
+    return {"message": "Fecha bloqueada eliminada"}
+
+@api_router.post("/admin/calendar-settings/recurring-blocks")
+async def admin_add_recurring_block(rb: RecurringBlockCreate, admin=Depends(get_current_admin)):
+    entry = {"id": str(uuid.uuid4()), "day_of_week": rb.day_of_week, "time": rb.time, "reason": rb.reason}
+    await db.calendar_settings.update_one({"id": "default"}, {"$push": {"recurring_blocks": entry}})
+    return entry
+
+@api_router.delete("/admin/calendar-settings/recurring-blocks/{block_id}")
+async def admin_remove_recurring_block(block_id: str, admin=Depends(get_current_admin)):
+    await db.calendar_settings.update_one({"id": "default"}, {"$pull": {"recurring_blocks": {"id": block_id}}})
+    return {"message": "Bloqueo recurrente eliminado"}
 
 # Include router
 app.include_router(api_router)

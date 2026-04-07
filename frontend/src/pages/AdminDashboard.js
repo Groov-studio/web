@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { toast } from "sonner";
+import CalendarSettings from "@/components/CalendarSettings";
 import {
   Select,
   SelectContent,
@@ -21,6 +22,7 @@ import {
   XCircle,
   RotateCcw,
   Loader2,
+  Settings,
 } from "lucide-react";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
@@ -247,6 +249,7 @@ export default function AdminDashboard() {
           {[
             { id: "appointments", label: "Citas", icon: CalendarDays },
             { id: "leads", label: "Leads", icon: Users },
+            { id: "calendar", label: "Calendario", icon: Settings },
           ].map((t) => (
             <button
               key={t.id}
@@ -431,6 +434,9 @@ export default function AdminDashboard() {
             )}
           </div>
         )}
+
+        {/* Calendar Settings Tab */}
+        {tab === "calendar" && <CalendarSettings />}
       </main>
     </div>
   );
