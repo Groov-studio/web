@@ -180,20 +180,20 @@ export default function CalendarSettings() {
   const addRecurringBlock = async () => {
     if (!recurDay || !recurTime) { toast.error("Selecciona día y hora"); return; }
     try {
-      const entry = await axios.post(`${API}/admin/calendar-settings/recurring-blocks`, {
+      await axios.post(`${API}/admin/calendar-settings/recurring-blocks`, {
         day_of_week: recurDay, time: recurTime, reason: recurReason,
       }, { headers: getAuthHeaders() });
-      setSettings((p) => ({ ...p, recurring_blocks: [...(p.recurring_blocks || []), entry.data] }));
       setRecurDay(""); setRecurTime(""); setRecurReason("");
       toast.success("Bloqueo recurrente añadido");
+      await fetchSettings();
     } catch { toast.error("Error al añadir"); }
   };
 
   const removeRecurringBlock = async (id) => {
     try {
       await axios.delete(`${API}/admin/calendar-settings/recurring-blocks/${id}`, { headers: getAuthHeaders() });
-      setSettings((p) => ({ ...p, recurring_blocks: p.recurring_blocks.filter((r) => r.id !== id) }));
       toast.success("Bloqueo recurrente eliminado");
+      await fetchSettings();
     } catch { toast.error("Error al eliminar"); }
   };
 
