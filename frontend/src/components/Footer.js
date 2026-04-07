@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { Leaf, Mail, Phone, MapPin, Instagram } from "lucide-react";
 
 export default function Footer() {
@@ -88,12 +89,12 @@ export default function Footer() {
             © {new Date().getFullYear()} Healthy Diet. Todos los derechos reservados.
           </p>
           <div className="flex gap-6">
-            <a href="#" className="text-xs text-white/40 hover:text-white/60 transition-colors">
+            <Link to="/politica-privacidad" className="text-xs text-white/40 hover:text-white/60 transition-colors">
               Política de privacidad
-            </a>
-            <a href="#" className="text-xs text-white/40 hover:text-white/60 transition-colors">
-              Aviso legal
-            </a>
+            </Link>
+            <Link to="/terminos-condiciones" className="text-xs text-white/40 hover:text-white/60 transition-colors">
+              Términos y condiciones
+            </Link>
           </div>
         </div>
       </div>

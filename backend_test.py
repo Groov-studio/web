@@ -1,214 +1,275 @@
 import requests
 import sys
-from datetime import datetime, timedelta
+from datetime import datetime
 import json
 
-class HealthyDietAPITester:
+class AdminPanelAPITester:
     def __init__(self, base_url="https://coaching-nutri-vci.preview.emergentagent.com/api"):
         self.base_url = base_url
+        self.token = None
         self.tests_run = 0
         self.tests_passed = 0
         self.failed_tests = []
 
-    def run_test(self, name, method, endpoint, expected_status, data=None, params=None):
+    def run_test(self, name, method, endpoint, expected_status, data=None, headers=None):
         """Run a single API test"""
         url = f"{self.base_url}/{endpoint}"
-        headers = {'Content-Type': 'application/json'}
+        test_headers = {'Content-Type': 'application/json'}
+        if headers:
+            test_headers.update(headers)
 
         self.tests_run += 1
         print(f"\n🔍 Testing {name}...")
-        print(f"   URL: {url}")
         
         try:
             if method == 'GET':
-                response = requests.get(url, headers=headers, params=params, timeout=10)
+                response = requests.get(url, headers=test_headers)
             elif method == 'POST':
-                response = requests.post(url, json=data, headers=headers, timeout=10)
+                response = requests.post(url, json=data, headers=test_headers)
+            elif method == 'PATCH':
+                response = requests.patch(url, json=data, headers=test_headers)
+            elif method == 'DELETE':
+                response = requests.delete(url, headers=test_headers)
 
             success = response.status_code == expected_status
             if success:
                 self.tests_passed += 1
                 print(f"✅ Passed - Status: {response.status_code}")
                 try:
-                    response_data = response.json()
-                    print(f"   Response: {json.dumps(response_data, indent=2)[:200]}...")
+                    return success, response.json() if response.text else {}
                 except:
-                    print(f"   Response: {response.text[:200]}...")
+                    return success, {}
             else:
                 print(f"❌ Failed - Expected {expected_status}, got {response.status_code}")
-                print(f"   Response: {response.text[:200]}...")
-                self.failed_tests.append({
-                    "test": name,
-                    "expected": expected_status,
-                    "actual": response.status_code,
-                    "response": response.text[:200]
-                })
-
-            return success, response.json() if success and response.text else {}
+                print(f"   Response: {response.text[:200]}")
+                self.failed_tests.append(f"{name}: Expected {expected_status}, got {response.status_code}")
+                return False, {}
 
         except Exception as e:
             print(f"❌ Failed - Error: {str(e)}")
-            self.failed_tests.append({
-                "test": name,
-                "error": str(e)
-            })
+            self.failed_tests.append(f"{name}: {str(e)}")
             return False, {}
 
-    def test_root_endpoint(self):
-        """Test root API endpoint"""
-        return self.run_test(
-            "Root API endpoint",
-            "GET",
-            "",
-            200
-        )
-
-    def test_available_slots(self, date_str):
-        """Test available slots endpoint"""
-        return self.run_test(
-            f"Available slots for {date_str}",
-            "GET",
-            "available-slots",
+    def test_admin_login_success(self):
+        """Test admin login with correct credentials"""
+        success, response = self.run_test(
+            "Admin Login (Valid Credentials)",
+            "POST",
+            "auth/login",
             200,
-            params={"date": date_str}
+            data={"email": "admin@healthydiet.es", "password": "HealthyAdmin2025!"}
         )
+        if success and 'token' in response:
+            self.token = response['token']
+            print(f"   Token received: {self.token[:20]}...")
+            return True
+        return False
 
-    def test_create_lead(self):
-        """Test lead creation"""
-        test_lead = {
-            "name": f"Test Lead {datetime.now().strftime('%H%M%S')}",
-            "email": f"test{datetime.now().strftime('%H%M%S')}@example.com",
-            "phone": "+34 600 123 456",
-            "message": "Test message from API testing"
-        }
+    def test_admin_login_failure(self):
+        """Test admin login with wrong credentials"""
+        success, response = self.run_test(
+            "Admin Login (Invalid Credentials)",
+            "POST",
+            "auth/login",
+            401,
+            data={"email": "admin@healthydiet.es", "password": "wrongpassword"}
+        )
+        return success
+
+    def test_admin_stats_with_auth(self):
+        """Test admin stats endpoint with authentication"""
+        if not self.token:
+            print("❌ No token available for admin stats test")
+            return False
+        
+        headers = {'Authorization': f'Bearer {self.token}'}
+        success, response = self.run_test(
+            "Admin Stats (With Auth)",
+            "GET",
+            "admin/stats",
+            200,
+            headers=headers
+        )
+        if success:
+            expected_keys = ['total_appointments', 'confirmed', 'total_leads', 'today_appointments']
+            for key in expected_keys:
+                if key not in response:
+                    print(f"❌ Missing key in stats response: {key}")
+                    return False
+            print(f"   Stats: {response}")
+        return success
+
+    def test_admin_stats_without_auth(self):
+        """Test admin stats endpoint without authentication"""
+        success, response = self.run_test(
+            "Admin Stats (No Auth)",
+            "GET",
+            "admin/stats",
+            401
+        )
+        return success
+
+    def test_admin_appointments_with_auth(self):
+        """Test admin appointments endpoint with authentication"""
+        if not self.token:
+            print("❌ No token available for admin appointments test")
+            return False
+        
+        headers = {'Authorization': f'Bearer {self.token}'}
+        success, response = self.run_test(
+            "Admin Appointments (With Auth)",
+            "GET",
+            "admin/appointments",
+            200,
+            headers=headers
+        )
+        if success:
+            print(f"   Found {len(response)} appointments")
+        return success
+
+    def test_admin_appointments_filter(self):
+        """Test admin appointments endpoint with status filter"""
+        if not self.token:
+            print("❌ No token available for admin appointments filter test")
+            return False
+        
+        headers = {'Authorization': f'Bearer {self.token}'}
+        success, response = self.run_test(
+            "Admin Appointments (Filter by confirmed)",
+            "GET",
+            "admin/appointments?status=confirmed",
+            200,
+            headers=headers
+        )
+        if success:
+            confirmed_count = len([a for a in response if a.get('status') == 'confirmed'])
+            print(f"   Found {confirmed_count} confirmed appointments")
+        return success
+
+    def test_admin_leads_with_auth(self):
+        """Test admin leads endpoint with authentication"""
+        if not self.token:
+            print("❌ No token available for admin leads test")
+            return False
+        
+        headers = {'Authorization': f'Bearer {self.token}'}
+        success, response = self.run_test(
+            "Admin Leads (With Auth)",
+            "GET",
+            "admin/leads",
+            200,
+            headers=headers
+        )
+        if success:
+            print(f"   Found {len(response)} leads")
+            # Store first lead ID for delete test
+            if response:
+                self.test_lead_id = response[0].get('id')
+        return success
+
+    def test_appointment_status_update(self):
+        """Test updating appointment status"""
+        if not self.token:
+            print("❌ No token available for appointment status update test")
+            return False
+        
+        # First get appointments to find one to update
+        headers = {'Authorization': f'Bearer {self.token}'}
+        get_success, appointments = self.run_test(
+            "Get Appointments for Status Update",
+            "GET",
+            "admin/appointments",
+            200,
+            headers=headers
+        )
+        
+        if not get_success or not appointments:
+            print("❌ No appointments found to test status update")
+            return False
+        
+        # Use first appointment
+        appt_id = appointments[0]['id']
+        current_status = appointments[0]['status']
+        new_status = 'completed' if current_status != 'completed' else 'confirmed'
         
         success, response = self.run_test(
-            "Create lead",
-            "POST",
-            "leads",
+            f"Update Appointment Status ({current_status} -> {new_status})",
+            "PATCH",
+            f"admin/appointments/{appt_id}",
             200,
-            data=test_lead
+            data={"status": new_status},
+            headers=headers
         )
-        return success, response.get('id') if success else None
-
-    def test_create_appointment(self, date_str, time_slot):
-        """Test appointment creation"""
-        test_appointment = {
-            "name": f"Test User {datetime.now().strftime('%H%M%S')}",
-            "email": f"test{datetime.now().strftime('%H%M%S')}@example.com",
-            "phone": "+34 600 123 456",
-            "date": date_str,
-            "time_slot": time_slot,
-            "program": "8weeks",
-            "notes": "Test appointment from API testing"
-        }
         
+        if success and response.get('status') == new_status:
+            print(f"   Status successfully updated to: {new_status}")
+            return True
+        return False
+
+    def test_auth_me_endpoint(self):
+        """Test /auth/me endpoint with authentication"""
+        if not self.token:
+            print("❌ No token available for auth/me test")
+            return False
+        
+        headers = {'Authorization': f'Bearer {self.token}'}
         success, response = self.run_test(
-            f"Create appointment for {date_str} at {time_slot}",
-            "POST",
-            "appointments",
+            "Auth Me (With Auth)",
+            "GET",
+            "auth/me",
             200,
-            data=test_appointment
+            headers=headers
         )
-        return success, response.get('id') if success else None
-
-    def test_duplicate_appointment(self, date_str, time_slot):
-        """Test duplicate appointment creation (should fail with 409)"""
-        test_appointment = {
-            "name": f"Duplicate Test {datetime.now().strftime('%H%M%S')}",
-            "email": f"duplicate{datetime.now().strftime('%H%M%S')}@example.com",
-            "phone": "+34 600 123 456",
-            "date": date_str,
-            "time_slot": time_slot,
-            "program": "4weeks",
-            "notes": "Duplicate test appointment"
-        }
-        
-        return self.run_test(
-            f"Duplicate appointment for {date_str} at {time_slot} (should fail)",
-            "POST",
-            "appointments",
-            409,
-            data=test_appointment
-        )
-
-    def test_get_appointments(self):
-        """Test getting all appointments"""
-        return self.run_test(
-            "Get all appointments",
-            "GET",
-            "appointments",
-            200
-        )
-
-    def test_get_leads(self):
-        """Test getting all leads"""
-        return self.run_test(
-            "Get all leads",
-            "GET",
-            "leads",
-            200
-        )
+        if success:
+            expected_keys = ['id', 'email', 'name', 'role']
+            for key in expected_keys:
+                if key not in response:
+                    print(f"❌ Missing key in auth/me response: {key}")
+                    return False
+            if response.get('role') != 'admin':
+                print(f"❌ Expected admin role, got: {response.get('role')}")
+                return False
+            print(f"   Admin user: {response.get('email')}")
+        return success
 
 def main():
-    print("🚀 Starting Healthy Diet API Testing...")
+    print("🚀 Starting Admin Panel API Testing...")
     print("=" * 50)
     
-    # Setup
-    tester = HealthyDietAPITester()
+    tester = AdminPanelAPITester()
     
-    # Test dates - tomorrow and day after
-    tomorrow = datetime.now() + timedelta(days=1)
-    day_after = datetime.now() + timedelta(days=2)
-    tomorrow_str = tomorrow.strftime('%Y-%m-%d')
-    day_after_str = day_after.strftime('%Y-%m-%d')
+    # Test authentication flow
+    if not tester.test_admin_login_success():
+        print("❌ Admin login failed, stopping tests")
+        return 1
     
-    # Run tests
-    print("\n📋 Testing Basic Endpoints...")
-    tester.test_root_endpoint()
+    # Test invalid login
+    tester.test_admin_login_failure()
     
-    print("\n📅 Testing Available Slots...")
-    success, slots_data = tester.test_available_slots(tomorrow_str)
-    available_slots = slots_data.get('available_slots', []) if success else []
+    # Test auth/me endpoint
+    tester.test_auth_me_endpoint()
     
-    tester.test_available_slots(day_after_str)
+    # Test admin endpoints with authentication
+    tester.test_admin_stats_with_auth()
+    tester.test_admin_stats_without_auth()
+    tester.test_admin_appointments_with_auth()
+    tester.test_admin_appointments_filter()
+    tester.test_admin_leads_with_auth()
     
-    print("\n👥 Testing Lead Management...")
-    tester.test_create_lead()
-    tester.test_get_leads()
+    # Test appointment status update
+    tester.test_appointment_status_update()
     
-    print("\n📝 Testing Appointment Management...")
-    # Create an appointment if we have available slots
-    appointment_id = None
-    test_slot = "10:00"  # Default test slot
-    if available_slots and len(available_slots) > 0:
-        test_slot = available_slots[0]
-        success, appointment_id = tester.test_create_appointment(tomorrow_str, test_slot)
-    else:
-        # Try with default slot anyway
-        success, appointment_id = tester.test_create_appointment(tomorrow_str, test_slot)
-    
-    # Test duplicate appointment (should fail with 409)
-    if appointment_id:
-        tester.test_duplicate_appointment(tomorrow_str, test_slot)
-    
-    tester.test_get_appointments()
-    
-    # Print final results
+    # Print results
     print("\n" + "=" * 50)
     print(f"📊 Test Results: {tester.tests_passed}/{tester.tests_run} passed")
     
     if tester.failed_tests:
         print("\n❌ Failed Tests:")
         for failed in tester.failed_tests:
-            print(f"   - {failed.get('test', 'Unknown')}")
-            if 'error' in failed:
-                print(f"     Error: {failed['error']}")
-            else:
-                print(f"     Expected: {failed.get('expected')}, Got: {failed.get('actual')}")
+            print(f"   - {failed}")
     
     success_rate = (tester.tests_passed / tester.tests_run) * 100 if tester.tests_run > 0 else 0
-    print(f"\n🎯 Success Rate: {success_rate:.1f}%")
+    print(f"📈 Success Rate: {success_rate:.1f}%")
     
     return 0 if tester.tests_passed == tester.tests_run else 1
 
