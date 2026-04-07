@@ -264,7 +264,7 @@ export default function BookingSection() {
                 <Input
                   data-testid="booking-phone"
                   type="tel"
-                  placeholder="+34 600 000 000"
+                  placeholder="+34 627 450 018"
                   value={form.phone}
                   onChange={(e) => setForm({ ...form, phone: e.target.value })}
                   className="h-12 rounded-xl border-[#4A5D23]/15 focus:ring-[#4A5D23] bg-[#FAF9F6]"

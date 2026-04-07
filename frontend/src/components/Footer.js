@@ -51,20 +51,20 @@ export default function Footer() {
             </h4>
             <div className="space-y-3">
               <a
-                href="mailto:hola@healthydiet.es"
+                href="mailto:Healthydietvalencia@gmail.com"
                 data-testid="footer-email"
                 className="flex items-center gap-3 text-sm text-white/60 hover:text-[#D4A373] transition-colors duration-200"
               >
                 <Mail className="w-4 h-4" />
-                hola@healthydiet.es
+                Healthydietvalencia@gmail.com
               </a>
               <a
-                href="tel:+34600000000"
+                href="tel:+34627450018"
                 data-testid="footer-phone"
                 className="flex items-center gap-3 text-sm text-white/60 hover:text-[#D4A373] transition-colors duration-200"
               >
                 <Phone className="w-4 h-4" />
-                +34 600 000 000
+                +34 627 450 018
               </a>
               <div className="flex items-center gap-3 text-sm text-white/60">
                 <MapPin className="w-4 h-4" />

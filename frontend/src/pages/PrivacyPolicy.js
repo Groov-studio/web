@@ -41,7 +41,7 @@ export default function PrivacyPolicy() {
               <ul className="list-disc pl-6 space-y-1">
                 <li><strong>Responsable:</strong> Healthy Diet, S.L.</li>
                 <li><strong>Domicilio social:</strong> Valencia, España</li>
-                <li><strong>Email de contacto:</strong> hola@healthydiet.es</li>
+                <li><strong>Email de contacto:</strong> Healthydietvalencia@gmail.com</li>
                 <li><strong>Finalidad:</strong> Gestión de servicios de coaching nutricional y comunicación con clientes potenciales</li>
               </ul>
             </div>
@@ -122,7 +122,7 @@ export default function PrivacyPolicy() {
                 <li><strong>Portabilidad:</strong> recibir sus datos en un formato estructurado y de uso común</li>
                 <li><strong>Oposición:</strong> oponerse al tratamiento de sus datos en determinadas circunstancias</li>
               </ul>
-              <p>Para ejercer estos derechos, puede contactar con nosotros en <strong>hola@healthydiet.es</strong> adjuntando copia de su DNI o documento identificativo equivalente.</p>
+              <p>Para ejercer estos derechos, puede contactar con nosotros en <strong>Healthydietvalencia@gmail.com</strong> adjuntando copia de su DNI o documento identificativo equivalente.</p>
               <p>Asimismo, tiene derecho a presentar una reclamación ante la <strong>Agencia Española de Protección de Datos (AEPD)</strong> en <a href="https://www.aepd.es" className="text-[#4A5D23] underline" target="_blank" rel="noopener noreferrer">www.aepd.es</a>.</p>
             </div>
           </section>

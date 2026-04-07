@@ -41,7 +41,7 @@ export default function TermsConditions() {
               <ul className="list-disc pl-6 space-y-1">
                 <li><strong>Titular:</strong> Healthy Diet, S.L.</li>
                 <li><strong>Domicilio:</strong> Valencia, Comunidad Valenciana, España</li>
-                <li><strong>Email:</strong> hola@healthydiet.es</li>
+                <li><strong>Email:</strong> Healthydietvalencia@gmail.com</li>
                 <li><strong>Actividad:</strong> Servicios de coaching nutricional y asesoramiento en hábitos saludables</li>
               </ul>
               <p>El presente documento regula las condiciones de uso del sitio web de Healthy Diet (en adelante, "el sitio web") y la contratación de los servicios ofrecidos a través del mismo.</p>
@@ -106,7 +106,7 @@ export default function TermsConditions() {
             </h2>
             <div className="text-[#5C615A] leading-relaxed space-y-2">
               <p>De conformidad con el Real Decreto Legislativo 1/2007, de 16 de noviembre, por el que se aprueba el texto refundido de la Ley General para la Defensa de los Consumidores y Usuarios, el usuario tiene derecho a desistir del contrato en un plazo de <strong>14 días naturales</strong> desde la fecha de contratación, sin necesidad de justificación.</p>
-              <p>Para ejercer el derecho de desistimiento, deberá notificarlo por escrito a <strong>hola@healthydiet.es</strong> antes de la finalización del plazo. En caso de que el servicio haya comenzado a prestarse con el consentimiento expreso del usuario antes del fin del plazo de desistimiento, el usuario deberá abonar la parte proporcional del servicio ya prestado.</p>
+              <p>Para ejercer el derecho de desistimiento, deberá notificarlo por escrito a <strong>Healthydietvalencia@gmail.com</strong> antes de la finalización del plazo. En caso de que el servicio haya comenzado a prestarse con el consentimiento expreso del usuario antes del fin del plazo de desistimiento, el usuario deberá abonar la parte proporcional del servicio ya prestado.</p>
             </div>
           </section>
 
@@ -115,7 +115,7 @@ export default function TermsConditions() {
               7. Cancelación y reprogramación de citas
             </h2>
             <div className="text-[#5C615A] leading-relaxed space-y-2">
-              <p>Las sesiones programadas pueden cancelarse o reprogramarse con un mínimo de <strong>24 horas de antelación</strong> sin coste alguno, notificándolo a hola@healthydiet.es o a través de WhatsApp.</p>
+              <p>Las sesiones programadas pueden cancelarse o reprogramarse con un mínimo de <strong>24 horas de antelación</strong> sin coste alguno, notificándolo a Healthydietvalencia@gmail.com o a través de WhatsApp.</p>
               <p>Las sesiones canceladas con menos de 24 horas de antelación o las ausencias sin aviso previo se considerarán sesiones consumidas del programa contratado.</p>
             </div>
           </section>
@@ -198,7 +198,7 @@ export default function TermsConditions() {
             <div className="text-[#5C615A] leading-relaxed">
               <p>Para cualquier consulta sobre estos términos y condiciones, puede contactar con nosotros en:</p>
               <ul className="list-disc pl-6 space-y-1 mt-2">
-                <li><strong>Email:</strong> hola@healthydiet.es</li>
+                <li><strong>Email:</strong> Healthydietvalencia@gmail.com</li>
                 <li><strong>Ubicación:</strong> Valencia, España</li>
               </ul>
             </div>
