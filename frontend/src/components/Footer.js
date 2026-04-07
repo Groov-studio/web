@@ -71,14 +71,14 @@ export default function Footer() {
                 Valencia, España
               </div>
               <a
-                href="https://instagram.com/healthydiet"
+                href="https://www.instagram.com/healthydietvalencia/"
                 data-testid="footer-instagram"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="flex items-center gap-3 text-sm text-white/60 hover:text-[#D4A373] transition-colors duration-200"
               >
                 <Instagram className="w-4 h-4" />
-                @healthydiet
+                @healthydietvalencia
               </a>
             </div>
           </div>
