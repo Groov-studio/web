@@ -230,6 +230,29 @@ async def create_appointment(appt: AppointmentCreate):
     }
     await db.appointments.insert_one(doc)
     doc.pop("_id", None)
+
+    # Upsert lead by email — only creates if doesn't exist, updates name/phone if it does
+    email_lower = appt.email.strip().lower()
+    existing_lead = await db.leads.find_one({"email": email_lower}, {"_id": 0})
+    if not existing_lead:
+        lead_doc = {
+            "id": str(uuid.uuid4()),
+            "name": appt.name,
+            "email": email_lower,
+            "phone": appt.phone,
+            "message": appt.notes,
+            "created_at": datetime.now(timezone.utc).isoformat()
+        }
+        await db.leads.insert_one(lead_doc)
+    else:
+        update_fields = {}
+        if appt.name and appt.name != existing_lead.get("name"):
+            update_fields["name"] = appt.name
+        if appt.phone and appt.phone != existing_lead.get("phone"):
+            update_fields["phone"] = appt.phone
+        if update_fields:
+            await db.leads.update_one({"email": email_lower}, {"$set": update_fields})
+
     return doc
 
 @api_router.get("/available-slots", response_model=AvailableSlotsResponse)
